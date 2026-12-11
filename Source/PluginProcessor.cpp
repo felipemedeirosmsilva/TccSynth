@@ -140,9 +140,7 @@ void TccSynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 }
 
 void TccSynthAudioProcessor::handleMIDI(uint8_t data0, uint8_t data1, uint8_t data2) {
-  constexpr int BANK_CHANNEL = 10;
-  constexpr int BANK_MIN_NOTE = 36;  // C1
-  constexpr int BANK_MAX_NOTE = 43;
+  constexpr int BANK_SWITCH_CC = 97;
   constexpr int RELATIVE_CC_START = 100;
   constexpr int RELATIVE_CC_END = 107;
   constexpr int CCS_PER_BANK = RELATIVE_CC_END - RELATIVE_CC_START + 1;
@@ -162,11 +160,10 @@ void TccSynthAudioProcessor::handleMIDI(uint8_t data0, uint8_t data1, uint8_t da
 
   juce::MidiMessage msg(data0, data1, data2);
 
-  if (msg.getChannel() == BANK_CHANNEL) {
-    int note = msg.getNoteNumber();
-    DBG(note);
-    if (note >= BANK_MIN_NOTE && note <= BANK_MAX_NOTE) {
-      bank = msg.getNoteNumber() - BANK_MIN_NOTE;
+  if (msg.isController() && msg.getControllerNumber() == BANK_SWITCH_CC) {
+    int ccVal = msg.getControllerValue();
+    if (ccVal >= 1) {
+      bank = ccVal - 1;
     }
   }
 
@@ -196,8 +193,6 @@ void TccSynthAudioProcessor::handleMIDI(uint8_t data0, uint8_t data1, uint8_t da
     return;
   }
 
-  if (msg.getChannel() == BANK_CHANNEL) return;
-
   synth.receiveMidi(data0, data1, data2);
 }
 
@@ -206,7 +201,7 @@ void TccSynthAudioProcessor::nudgeParameter(int cc, int steps) {
   if (ccParamMap[cc] == nullptr) return;
   if (steps == 0) return;
 
-  constexpr float STEP = 1.0f / 127.0f;
+  constexpr float STEP = 1.0f / 256.0f;
 
   // Base = pending if a click already arrived this block, else current param.
   float base = pendingCC[cc].load();
