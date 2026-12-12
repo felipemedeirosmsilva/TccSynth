@@ -68,12 +68,12 @@ void Voice::importParams(const SynthParams& newParams) {
 void Voice::updateStaticParams() {
   // --- Oscillators ---
   osc1period = periodFromNote(note, p.osc1.semitones, p.osc1.cents);
-  osc1ShapeSmoother.setTargetValue(applyShapeDeadZone(p.osc1.shapeFctr));
+  osc1ShapeSmoother.setTargetValue(applyShapeDeadZone(p.osc1.shapePct * 0.01f));
   osc1VolSmoother.setTargetValue(p.osc1.volPct * 0.01f);
   // osc1.shape modulated in updateControlRate
 
   osc2period = periodFromNote(note, p.osc2.semitones, p.osc2.cents);
-  osc2ShapeSmoother.setTargetValue(applyShapeDeadZone(p.osc2.shapeFctr));
+  osc2ShapeSmoother.setTargetValue(applyShapeDeadZone(p.osc2.shapePct * 0.01f));
   osc2VolSmoother.setTargetValue(p.osc2.volPct * 0.01f);
   // osc2.shape modulated in updateControlRate
 
@@ -136,10 +136,14 @@ void Voice::updateStaticParams() {
 }
 
 // ------ ------ ------ //
-void Voice::randomizeLfoPhase(int seed) {
+void Voice::setSeeds(int seed) {
+  // LFO phase
   lfo1.setPhase(randomHash(seed));
   // Offset so no two voices have same seed
   lfo2.setPhase(randomHash(seed + 128));
+
+  // Noise
+  noiseOsc.setSeed(seed * 982931);
 }
 
 void Voice::setSampleRate(float newSampleRate) {
@@ -162,8 +166,8 @@ void Voice::setSampleRate(float newSampleRate) {
   ampVolSmoother.setCurrentAndTargetValue(p.amp.volPct * 0.01f);
   osc1VolSmoother.setCurrentAndTargetValue(p.osc1.volPct * 0.01f);
   osc2VolSmoother.setCurrentAndTargetValue(p.osc2.volPct * 0.01f);
-  osc1ShapeSmoother.setCurrentAndTargetValue(applyShapeDeadZone(p.osc1.shapeFctr));
-  osc2ShapeSmoother.setCurrentAndTargetValue(applyShapeDeadZone(p.osc2.shapeFctr));
+  osc1ShapeSmoother.setCurrentAndTargetValue(applyShapeDeadZone(p.osc1.shapePct * 0.01f));
+  osc2ShapeSmoother.setCurrentAndTargetValue(applyShapeDeadZone(p.osc1.shapePct * 0.01f));
   filterCutoffSmoother.setCurrentAndTargetValue(p.filter.cutoffHz);
   filterResSmoother.setCurrentAndTargetValue(p.filter.resonancePct * 0.01f);
   lfo1VolSmoother.setCurrentAndTargetValue(p.lfo1.volPct * 0.01f);
@@ -302,8 +306,8 @@ float Voice::render() {
   osc1.phaseInc = pitchRatio / osc1period;
   osc2.phaseInc = pitchRatio / osc2period;
 
-  float oscMix = osc1.nextSample() + osc2.nextSample();
-  oscMix = oscMix * 0.5;
+  float oscMix = osc1.nextSample() + osc2.nextSample() + noiseOsc.nextSample() * 0.1f;
+  oscMix = oscMix;
 
   float filterOut = filter.nextSample(oscMix);
 

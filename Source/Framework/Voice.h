@@ -8,6 +8,7 @@
 #include "../Modules/Envelope.h"
 #include "../Modules/Filter.h"
 #include "../Modules/Lfo.h"
+#include "../Modules/NoiseOsc.h"
 #include "../Modules/Oscillator.h"
 #include "SynthParams.h"
 
@@ -29,7 +30,7 @@ class Voice {
   void importParams(const SynthParams& newParams);
   void updateStaticParams();  // Update params with no modulation
 
-  void randomizeLfoPhase(int seed);
+  void setSeeds(int seed);
 
   void setSampleRate(float newSampleRate);
 
@@ -82,6 +83,7 @@ class Voice {
   // ------ Modules ------ //
   Oscillator osc1;
   Oscillator osc2;
+  NoiseOscillator noiseOsc;
   Filter filter;
   Amp amp;
 

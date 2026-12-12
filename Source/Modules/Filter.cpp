@@ -33,7 +33,7 @@ void Filter::calcCoefs() {
   g = std::tan(M_PI * cutoffFreq / sampleRate);
   G = g / (1.0f + g);
   G4 = G * G * G * G;
-  k = 4.0f * resonance;
+  k = 4.5f * resonance;
 
   const float oneMinusG = 1.0f - G;
   c1 = G * G * G * oneMinusG;
@@ -44,9 +44,21 @@ void Filter::calcCoefs() {
   oneOverOnePlusKG4 = 1.0f / (1.0f + k * G4);
 }
 
+float Filter::saturator(float x) {
+  // Compute x^8 using 3 multiplications
+  float x2 = x * x;
+  float x4 = x2 * x2;
+  float x8 = x4 * x4;
+
+  // Compute (1 + x^8)^(1/8) using 3 square roots
+  float denom = std::sqrt(std::sqrt(std::sqrt(1.0f + x8)));
+
+  return x / denom;
+}
+
 float Filter::nextSample(float input) {
   const float filtered = (G4 * input + c1 * s1 + c2 * s2 + c3 * s3 + c4 * s4) * oneOverOnePlusKG4;
-  const float stageInput = input - k * filtered;
+  const float stageInput = saturator(input - k * filtered);
 
   const float y1 = G * stageInput + (1.0f - G) * s1;
   const float y2 = G * y1 + (1.0f - G) * s2;

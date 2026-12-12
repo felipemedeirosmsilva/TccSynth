@@ -24,11 +24,11 @@
   /* ------ Oscillators ------ */                                                                                 \
   X(OSC1_SEMIS, "Osc 1 Semitones", -48.0f, 48.0f, 1.0f, 0.0f, 0.0f, "semi", osc1.semitones, 0, 14)                \
   X(OSC1_CENTS, "Osc 1 Cents", -100.0f, 100.0f, 1.0f, 0.0f, 0.0f, "cent", osc1.cents, 1, 15)                      \
-  X(OSC1_SHAPE, "Osc 1 Shape", -1.0f, 1.0f, 0.0001f, 0.0f, 0.0f, "", osc1.shapeFctr, 2, 12)                       \
+  X(OSC1_SHAPE, "Osc 1 Shape", -100.0f, 100.0f, 1.f, 0.0f, 0.0f, "%", osc1.shapePct, 2, 12)                       \
   X(OSC1_VOL, "Osc 1 Volume", 0.0f, 100.0f, 0.1f, 100.0f, 0.0f, "%", osc1.volPct, 3, 70)                          \
   X(OSC2_SEMIS, "Osc 2 Semitones", -48.0f, 48.0f, 1.0f, 0.0f, 0.0f, "semi", osc2.semitones, 4, 16)                \
   X(OSC2_CENTS, "Osc 2 Cents", -100.0f, 100.0f, 1.0f, 0.0f, 0.0f, "cent", osc2.cents, 5, 17)                      \
-  X(OSC2_SHAPE, "Osc 2 Shape", -1.0f, 1.0f, 0.0001f, 0.0f, 0.0f, "", osc2.shapeFctr, 6, 13)                       \
+  X(OSC2_SHAPE, "Osc 2 Shape", -100.0f, 100.0f, 1.f, 0.0f, 0.0f, "%", osc2.shapePct, 6, 13)                       \
   X(OSC2_VOL, "Osc 2 Volume", 0.0f, 100.0f, 0.1f, 100.0f, 0.0f, "%", osc2.volPct, 7, 85)                          \
                                                                                                                   \
   /* ------ Filter ------ */                                                                                      \

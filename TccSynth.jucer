@@ -13,6 +13,7 @@
         <FILE id="iUbWOA" name="Filter.h" compile="0" resource="0" file="Source/Modules/Filter.h"/>
         <FILE id="DRCCKi" name="Lfo.cpp" compile="1" resource="0" file="Source/Modules/Lfo.cpp"/>
         <FILE id="vhuGXU" name="Lfo.h" compile="0" resource="0" file="Source/Modules/Lfo.h"/>
+        <FILE id="Fkp2CH" name="NoiseOsc.h" compile="0" resource="0" file="Source/Modules/NoiseOsc.h"/>
         <FILE id="jzXvzx" name="Oscillator.cpp" compile="1" resource="0" file="Source/Modules/Oscillator.cpp"/>
         <FILE id="NkNTmK" name="Oscillator.h" compile="0" resource="0" file="Source/Modules/Oscillator.h"/>
       </GROUP>

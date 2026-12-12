@@ -7,7 +7,7 @@ struct SynthParams {
   struct {
     float semitones = 0.0f,
           cents = 0.0f,
-          shapeFctr = 0.0f,
+          shapePct = 0.0f,
           volPct = 100.0f;
     bool doKeytrig = true;
   } osc1, osc2;

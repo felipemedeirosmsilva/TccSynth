@@ -40,4 +40,5 @@ class Filter {
   float s4 = 0.0f;
 
   void calcCoefs();
+  float saturator(float x);
 };

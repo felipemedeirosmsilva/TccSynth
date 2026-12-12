@@ -17,7 +17,7 @@ void Synth::allocateResources(double sampleRateNew, int /*samplesPerBlock*/) {
     voices[v].reset();
     voices[v].importParams(p);
     voices[v].updateStaticParams();
-    voices[v].randomizeLfoPhase(v);
+    voices[v].setSeeds(v);
   }
 
   controlCounter = 1;
