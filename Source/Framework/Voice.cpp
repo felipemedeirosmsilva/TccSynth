@@ -47,6 +47,7 @@ void Voice::reset() {
   pitchModOctaves = 0.0f;
 
   filter.reset();
+  dcBlocker.reset();
 
   envAmp.reset();
   envFilter.reset();
@@ -174,6 +175,7 @@ void Voice::setSampleRate(float newSampleRate) {
   lfo2VolSmoother.setCurrentAndTargetValue(p.lfo2.volPct * 0.01f);
 
   filter.setSampleRate(newSampleRate);
+  dcBlocker.setSampleRate(newSampleRate);
   lfo1.setSampleRate(newSampleRate);
   lfo2.setSampleRate(newSampleRate);
   envAmp.setSampleRate(newSampleRate);
@@ -309,7 +311,7 @@ float Voice::render() {
   float oscMix = osc1.nextSample() + osc2.nextSample() + noiseOsc.nextSample() * 0.1f;
   oscMix = oscMix;
 
-  float filterOut = filter.nextSample(oscMix);
+  float filterOut = dcBlocker.nextSample(filter.nextSample(oscMix));
 
   envAmpOut = envAmp.nextSample();
 

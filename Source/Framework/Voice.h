@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "../Modules/Amp.h"
+#include "../Modules/DCBlocker.h"
 #include "../Modules/Envelope.h"
 #include "../Modules/Filter.h"
 #include "../Modules/Lfo.h"
@@ -85,6 +86,7 @@ class Voice {
   Oscillator osc2;
   NoiseOscillator noiseOsc;
   Filter filter;
+  DCBlocker dcBlocker;
   Amp amp;
 
   Envelope envAmp;

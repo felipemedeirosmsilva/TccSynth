@@ -7,6 +7,7 @@
       <GROUP id="{D079166B-E8E6-732F-FF06-E6132DA866ED}" name="Modules">
         <FILE id="KV8PyP" name="Amp.cpp" compile="1" resource="0" file="Source/Modules/Amp.cpp"/>
         <FILE id="exGWpB" name="Amp.h" compile="0" resource="0" file="Source/Modules/Amp.h"/>
+        <FILE id="YmyJzz" name="DCBlocker.h" compile="0" resource="0" file="Source/Modules/DCBlocker.h"/>
         <FILE id="QtkisO" name="Envelope.cpp" compile="1" resource="0" file="Source/Modules/Envelope.cpp"/>
         <FILE id="BZrzK2" name="Envelope.h" compile="0" resource="0" file="Source/Modules/Envelope.h"/>
         <FILE id="S5FQ1I" name="Filter.cpp" compile="1" resource="0" file="Source/Modules/Filter.cpp"/>

@@ -33,7 +33,7 @@ void Filter::calcCoefs() {
   g = std::tan(M_PI * cutoffFreq / sampleRate);
   G = g / (1.0f + g);
   G4 = G * G * G * G;
-  k = 4.5f * resonance;
+  k = 5.f * resonance;
 
   const float oneMinusG = 1.0f - G;
   c1 = G * G * G * oneMinusG;
