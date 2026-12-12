@@ -8,7 +8,7 @@
 #include "Voice.h"
 
 constexpr int MAX_VOICES = 8;
-constexpr float POLY_ATTENUATION = 1.0f / static_cast<float>(MAX_VOICES);
+const float POLY_ATTENUATION = 1.0f / sqrt(MAX_VOICES);
 
 void protectYourEars(float* buffer, int sampleCount);
 

@@ -61,7 +61,7 @@ void Synth::render(float** outputBuffers, int sampleCount) {
 
     for (int v = 0; v < polyphony; ++v) {
       if (voices[v].isActive()) {
-        sample += voices[v].render() * POLY_ATTENUATION;  // Reduces volume so multiple voices dont make things too loud!
+        sample += voices[v].render() * POLY_ATTENUATION * 0.8;  // Reduces volume so multiple voices dont make things too loud!
       }
     }
 
