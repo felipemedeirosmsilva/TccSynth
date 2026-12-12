@@ -61,13 +61,19 @@ class TccSynthAudioProcessor : public juce::AudioProcessor,
   std::array<bool, 128> ccIsBool{};
   std::array<std::atomic<float>, 128> pendingCC;
 
+  static constexpr size_t DELTA_HISTORY_SIZE = 4;
+  std::array<double, DELTA_HISTORY_SIZE> deltaMs{};
+  size_t deltaHistoryIdx = 0;
+  double lastTimestampMs = 0.0;
+
   int bank = 0;  // Bank used for relative encoders
 
   void setupCCMapping();
 
   void splitBufferByEvents(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
   void handleMIDI(uint8_t data0, uint8_t data1, uint8_t data2);
-  void nudgeParameter(int cc, int steps);
+  void nudgeParameter(int cc, int steps, std::array<double, DELTA_HISTORY_SIZE>& deltaMs);
+
   void render(juce::AudioBuffer<float>& buffer, int sampleCount, int bufferOffset);
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TccSynthAudioProcessor)

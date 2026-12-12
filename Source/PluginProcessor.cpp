@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 
 #include <JucePluginDefines.h>
+#include <math.h>
 
 #include "PluginEditor.h"
 
@@ -86,6 +87,8 @@ void TccSynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
   // starts with the correct values rather than its hardcoded defaults.
   params.parametersChanged.store(true);
 
+  lastTimestampMs = 0.0;
+
   startTimerHz(60);
 }
 
@@ -160,34 +163,41 @@ void TccSynthAudioProcessor::handleMIDI(uint8_t data0, uint8_t data1, uint8_t da
 
   juce::MidiMessage msg(data0, data1, data2);
 
-  if (msg.isController() && msg.getControllerNumber() == BANK_SWITCH_CC) {
-    int ccVal = msg.getControllerValue();
-    if (ccVal >= 1) {
-      bank = ccVal - 1;
-    }
-  }
+  if (msg.isController()) {
+    // Get timestamp in ms since previous CC message
+    const double currentTimestampMs = juce::Time::getMillisecondCounterHiRes();
+    deltaMs[deltaHistoryIdx] = (lastTimestampMs > 0.0) ? (currentTimestampMs - lastTimestampMs) : 0.0;
+    deltaHistoryIdx = (deltaHistoryIdx + 1) % DELTA_HISTORY_SIZE;
+    lastTimestampMs = currentTimestampMs;
 
-  // CC mapped to a parameter -> store pending value, consume the message.
-  // Unmapped CCs fall through to synth.receiveMidi (no-op today, useful later).
-  if ((data0 & 0xF0) == 0xB0) {
+    if (msg.getControllerNumber() == BANK_SWITCH_CC) {
+      int ccVal = msg.getControllerValue();
+      if (ccVal >= 1) {
+        bank = ccVal - 1;
+      }
+    }
+
+    // CC mapped to a parameter -> store pending value, consume the message.
+    // Unmapped CCs fall through to synth.receiveMidi (no-op today, useful later).
     const int cc = data1 & 0x7F;
     const int value = data2 & 0x7F;
-
     if (cc >= RELATIVE_CC_START && cc <= RELATIVE_CC_END) {
       // Binary offset
       int CCid = (cc - RELATIVE_CC_START) + bank * CCS_PER_BANK;
 
       if (value > 64) {
-        nudgeParameter(CCtable[CCid].cc, +1);
+        nudgeParameter(CCtable[CCid].cc, +1, deltaMs);
       } else if (value < 64) {
-        nudgeParameter(CCtable[CCid].cc, -1);
+        nudgeParameter(CCtable[CCid].cc, -1, deltaMs);
       }
     } else {
       // All other CCs: absolute
       if (ccIsBool[cc]) {
         pendingCC[cc].store(value >= 64 ? 1.0f : 0.0f);
       } else {
-        pendingCC[cc].store(value / 128.0f);
+        float normalizedVal = value <= 64 ? value / 128.0f : 0.5f + (value - 64) / 126.0f;
+        DBG(normalizedVal);
+        pendingCC[cc].store(normalizedVal);
       }
     }
     return;
@@ -196,23 +206,60 @@ void TccSynthAudioProcessor::handleMIDI(uint8_t data0, uint8_t data1, uint8_t da
   synth.receiveMidi(data0, data1, data2);
 }
 
-void TccSynthAudioProcessor::nudgeParameter(int cc, int steps) {
-  if (cc < 0 || cc > 127) return;
-  if (ccParamMap[cc] == nullptr) return;
-  if (steps == 0) return;
+void TccSynthAudioProcessor::nudgeParameter(int cc, int steps, std::array<double, DELTA_HISTORY_SIZE>& deltaMs) {
+  if (cc < 0 || cc > 127 || steps == 0) return;
+  auto* baseParam = ccParamMap[cc];
+  if (baseParam == nullptr) return;
 
-  constexpr float STEP = 1.0f / 256.0f;
-
-  // Base = pending if a click already arrived this block, else current param.
-  float base = pendingCC[cc].load();
-  if (base < 0.0f) base = ccParamMap[cc]->getValue();
-
-  const float newVal = std::clamp(base + static_cast<float>(steps) * STEP,
-                                  0.0f, 1.0f);
+  float baseNorm = pendingCC[cc].load();
+  if (baseNorm < 0.0f) baseNorm = baseParam->getValue();
 
   if (ccIsBool[cc]) {
-    pendingCC[cc].store(newVal >= 0.5f ? 1.0f : 0.0f);
+    const float newVal = std::clamp(baseNorm + (steps > 0 ? 1.0f : -1.0f), 0.0f, 1.0f);
+    pendingCC[cc].store(newVal);
+    return;
+  }
+
+  constexpr float STEP_MIN = 1.f / 200.f;
+  constexpr float STEP_MAX = 1.f / 40.f;
+  constexpr float SLOW_THRESH_MS = 120.0f;
+  constexpr float FAST_THRESH_MS = 10.0f;
+
+  // If the most recent tick happened after a pause, reset the buffer so we start slow
+  const size_t lastIdx = (deltaHistoryIdx + DELTA_HISTORY_SIZE - 1) % DELTA_HISTORY_SIZE;
+  if (deltaMs[lastIdx] <= 0.0 || deltaMs[lastIdx] > SLOW_THRESH_MS)
+    deltaMs.fill(SLOW_THRESH_MS);
+
+  double sum = 0.0;
+  for (double dt : deltaMs)
+    sum += dt;
+
+  const double avgDeltaMs = sum / static_cast<double>(DELTA_HISTORY_SIZE);
+
+  // Normalize avgDeltaMs to 0.0 - 1.0, apply quadratic curve, and scale step
+  const float k = std::fmax(0.0f, std::fmin(1.0f, static_cast<float>((SLOW_THRESH_MS - avgDeltaMs) / (SLOW_THRESH_MS - FAST_THRESH_MS))));
+
+  const float NORM_STEP = std::round((STEP_MIN + (STEP_MAX - STEP_MIN) * (k * k)) / STEP_MIN) * STEP_MIN;
+
+  DBG("Step " << NORM_STEP);
+
+  if (auto* rangedParam = dynamic_cast<juce::RangedAudioParameter*>(baseParam)) {
+    const auto& range = rangedParam->getNormalisableRange();
+
+    const float currentReal = range.convertFrom0to1(baseNorm);
+    const float targetNorm = std::clamp(baseNorm + static_cast<float>(steps) * NORM_STEP, 0.0f, 1.0f);
+    float targetReal = range.convertFrom0to1(targetNorm);
+
+    // Prevent skew + interval snapping from rounding a single tick back to 0 change
+    if (range.interval > 0.0f && std::abs(targetReal - currentReal) < range.interval) {
+      targetReal = currentReal + static_cast<float>(steps) * range.interval;
+    }
+
+    targetReal = std::clamp(targetReal, range.start, range.end);
+    pendingCC[cc].store(range.convertTo0to1(targetReal));
   } else {
+    // Fallback for custom non-ranged parameters
+    const float newVal = std::clamp(baseNorm + static_cast<float>(steps) * NORM_STEP, 0.0f, 1.0f);
     pendingCC[cc].store(newVal);
   }
 }
